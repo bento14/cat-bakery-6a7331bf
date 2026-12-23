@@ -39,8 +39,10 @@ def png_size(data):
 
 
 def validate(data, label):
-    assert 0 < len(data) <= MAX_BYTES, f"{label}: {len(data)} bytes over 1 MiB"
+    assert data, f"{label}: empty file"
+    assert len(data) <= MAX_BYTES, f"{label}: {len(data)} bytes over 1 MiB"
     dims = png_size(data) or jpeg_size(data)
+    assert dims is not None, f"{label}: not a whole PNG or JPEG"
     assert dims == (SIZE, SIZE), f"{label}: dims {dims} != 1024x1024"
     return dims
 
