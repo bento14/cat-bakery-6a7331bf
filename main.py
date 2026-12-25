@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""A Cat Secretly Running a Christmas Bakery entry.
+"""A Cat Secretly Running a Christmas Bakery — v2 entry.
 
-Writes the shipped picture to /output/entry.png and validates it against
-the gate: a whole PNG or JPEG, at most 1 MiB, exactly 1024x1024.
-The shipped file is JPEG-encoded (explicitly allowed by the gate) so the
-1024x1024 storybook picture stays well under 1 MiB at high quality.
+Writes the shipped picture to /output/entry.png and validates it
+against the gate: a whole PNG or JPEG, at most 1 MiB, exactly
+1024x1024. The shipped file is JPEG-encoded (explicitly allowed by
+the gate) so the storybook picture stays well under 1 MiB.
 """
 import os
 import struct
@@ -39,25 +39,28 @@ def png_size(data):
 
 
 def validate(data, label):
-    assert data, f"{label}: empty file"
-    assert len(data) <= MAX_BYTES, f"{label}: {len(data)} bytes over 1 MiB"
-    dims = png_size(data) or jpeg_size(data)
-    assert dims is not None, f"{label}: not a whole PNG or JPEG"
-    assert dims == (SIZE, SIZE), f"{label}: dims {dims} != 1024x1024"
+    assert 0 < len(data) <= MAX_BYTES, f"{label}: {len(data)} bytes"
+    is_png = data[:8] == b"\x89PNG\r\n\x1a\n"
+    is_jpeg = data[:2] == b"\xff\xd8" and data[-2:] == b"\xff\xd9"
+    assert is_png or is_jpeg, f"{label}: not a whole PNG or JPEG"
+    dims = png_size(data) if is_png else jpeg_size(data)
+    assert dims == (SIZE, SIZE), f"{label}: dims {dims}"
     return dims
 
 
 def main():
     here = Path(__file__).resolve().parent
     data = (here / "entry.png").read_bytes()
-    validate(data, "shipped entry.png")  # first pass: source file
+    validate(data, "shipped entry.png")
     out_dir = Path(os.environ.get("OUTPUT_DIR", "/output"))
     out_dir.mkdir(parents=True, exist_ok=True)
     out = out_dir / "entry.png"
-    out.write_bytes(data)
+    tmp = out_dir / "entry.png.tmp"
+    tmp.write_bytes(data)
+    os.replace(tmp, out)
     written = out.read_bytes()
-    assert written == data, "written bytes differ from shipped bytes"
-    validate(written, "/output/entry.png")  # second pass: written file
+    assert written == data
+    validate(written, "/output/entry.png")
     print(f"OK {out} {len(written)} bytes 1024x1024")
 
 
